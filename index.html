@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suryavanshi Bird – Flappy Bird Clone</title>
+  <meta name="description" content="A polished Flappy Bird clone with custom assets, smooth physics, and arcade-style gameplay." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Outfit:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- The single canvas element that handles all rendering -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Overlay UI (HTML layer on top of canvas for menus) -->
+  <div id="ui-overlay">
+
+    <!-- ===================== START SCREEN ===================== -->
+    <div id="screen-start" class="screen active">
+      <div class="screen-content">
+        <div class="logo-wrap">
+          <h1 class="game-title">Suryavanshi<br/><span>Bird</span></h1>
+          <div class="subtitle">Flappy Adventure</div>
+        </div>
+        <div class="bird-preview" id="bird-preview-anim"></div>
+        <div class="prompt-text pulse">
+          Press <kbd>Space</kbd> or <kbd>Click</kbd> to Start
+        </div>
+        <div class="hint-text">Navigate through the pipes!</div>
+      </div>
+    </div>
+
+    <!-- ===================== HUD (during play) ===================== -->
+    <div id="screen-hud" class="screen">
+      <div id="score-display">
+        <span id="score-value">0</span>
+      </div>
+    </div>
+
+    <!-- ===================== GAME OVER SCREEN ===================== -->
+    <div id="screen-gameover" class="screen">
+      <div class="screen-content gameover-content">
+        <div class="gameover-title">GAME OVER</div>
+        <div class="score-card">
+          <div class="score-row">
+            <span class="score-label">SCORE</span>
+            <span class="score-val" id="final-score">0</span>
+          </div>
+          <div class="score-row">
+            <span class="score-label">BEST</span>
+            <span class="score-val" id="best-score">0</span>
+          </div>
+        </div>
+        <div class="prompt-text pulse">
+          Press <kbd>Space</kbd> or <kbd>Click</kbd> to Restart
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Load the game script (module for clean scoping) -->
+  <script type="module" src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+/* ================================================================
+   SURYAVANSHI BIRD – Global Stylesheet
+   ================================================================ */
+
+/* ---------- Reset & Base ---------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d0d1a;
+  font-family: 'Outfit', sans-serif;
+}
+
+/* ---------- Canvas ---------- */
+#gameCanvas {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  image-rendering: pixelated; /* keeps pixel art crisp */
+}
+
+/* ---------- UI Overlay ---------- */
+#ui-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+  pointer-events: none; /* pass clicks through to canvas by default */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- Screen Panels ---------- */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.screen.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* ---------- Screen Content Card ---------- */
+.screen-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  padding: 42px 52px;
+  background: rgba(10, 10, 25, 0.72);
+  border: 1px solid rgba(255, 205, 60, 0.25);
+  border-radius: 24px;
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 0 60px rgba(255, 180, 0, 0.12),
+    0 0 120px rgba(255, 90, 0, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  max-width: 440px;
+  width: 90vw;
+}
+
+/* ---------- Logo & Title ---------- */
+.logo-wrap {
+  text-align: center;
+}
+
+.game-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(18px, 4vw, 28px);
+  line-height: 1.4;
+  background: linear-gradient(135deg, #ffcd3c 0%, #ff6b35 55%, #ff2d55 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: none;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+
+.game-title span {
+  font-size: clamp(24px, 5.5vw, 40px);
+}
+
+.subtitle {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.45);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+/* ---------- Prompt Text ---------- */
+.prompt-text {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(9px, 1.8vw, 12px);
+  color: #ffcd3c;
+  text-align: center;
+  line-height: 1.8;
+}
+
+kbd {
+  display: inline-block;
+  padding: 2px 8px;
+  background: rgba(255, 205, 60, 0.15);
+  border: 1px solid rgba(255, 205, 60, 0.4);
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: inherit;
+  color: #ffcd3c;
+}
+
+.hint-text {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.35);
+  letter-spacing: 1.5px;
+}
+
+/* ---------- Pulse Animation ---------- */
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.55; transform: scale(0.97); }
+}
+
+.pulse {
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+/* ---------- HUD – Score ---------- */
+#screen-hud {
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 28px;
+}
+
+#score-display {
+  text-align: center;
+  pointer-events: none;
+}
+
+#score-value {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(28px, 7vw, 52px);
+  color: #fff;
+  text-shadow:
+    0 0 20px rgba(255, 200, 60, 0.8),
+    0 4px 0 rgba(0,0,0,0.6),
+    0 2px 0 #000;
+  letter-spacing: 4px;
+}
+
+/* ---------- Game Over Screen ---------- */
+.gameover-content {
+  gap: 28px;
+}
+
+.gameover-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(20px, 5vw, 32px);
+  background: linear-gradient(135deg, #ff2d55, #ff6b35);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-align: center;
+  text-shadow: none;
+}
+
+/* ---------- Score Card ---------- */
+.score-card {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 18px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.score-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.score-label {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+  letter-spacing: 2px;
+}
+
+.score-val {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(18px, 4.5vw, 26px);
+  color: #ffcd3c;
+  text-shadow: 0 0 12px rgba(255, 205, 60, 0.6);
+}
+
+/* ---------- Particle canvas (layered above game, below UI) ---------- */
+#particleCanvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* ---------- Responsive Adjustments ---------- */
+@media (max-width: 480px) {
+  .screen-content {
+    padding: 32px 24px;
+    gap: 18px;
+  }
+}
