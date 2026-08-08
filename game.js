@@ -1,14 +1,13 @@
 /**
  * ================================================================
- *  SURYAVANSHI BIRD – Flappy Bird Clone
+ *  RAVI THE MEME MASTER – Flappy Bird Clone (Reskin)
  *  Engine: HTML5 Canvas + Vanilla JavaScript (ES Modules)
  * ================================================================
  *
  *  HOW TO RUN:
  *    1. Open index.html in a browser (use Live Server or any
  *       local HTTP server – NOT file:// due to module loading).
- *    2. Place your asset files in the SAME folder as this script.
- *    3. Update the ASSET CONFIG section below with your filenames.
+ *    2. Place your asset files in the assets/ folder.
  *
  *  SCREEN SIZE: 480 × 720 (logical units, scales to fill window)
  *
@@ -21,21 +20,44 @@
 
 // ================================================================
 // ► SECTION 1 – ASSET CONFIGURATION
-//   Replace these filenames with your actual asset filenames.
-//   Set USE_PLACEHOLDER_GRAPHICS = false once you add real assets.
 // ================================================================
 
 const ASSETS = {
-  // Graphics
-  BIRD:       'bird.png',
-  BACKGROUND: 'insert_background_filename.png',
+  // Graphics (bird is now a DOM <img>, not canvas-drawn)
+  BIRD_GIF:   'assets/ravi-kishan-ravi-kishan-meme.gif',
   PIPE:       'insert_pipe_filename.png',
 
-  // Audio
-  FLAP:       'insert_flap_sound.wav',
-  SCORE:      'insert_score_sound.wav',
-  CRASH:      'insert_crash_sound.wav',
-  BGM:        'insert_bgm.wav',
+  // Background images (cycled randomly each game)
+  BG_IMAGES: [
+    'assets/Image1.png',
+    'assets/Image2.png',
+    'assets/Image3.png',
+    'assets/Image4.png',
+  ],
+
+  // Banners
+  BANNER_TOP_1: 'assets/kaam01.png',
+  BANNER_TOP_2: 'assets/kaam02.png',
+  BANNER_BOTTOM: 'assets/daam01.png',
+
+  // Money trail SVGs
+  NOTE_500:    'assets/500-note.svg',
+  NOTE_DOLLAR: 'assets/dollar-note.svg',
+
+  // Audio assets (exact case-sensitive filenames)
+  BGM: 'assets/SOUND/BG.MP3',
+  JUMP_SOUNDS: [
+    'assets/SOUND/JUMP01.MP3',
+    'assets/SOUND/JUMP02.MP3',
+    'assets/SOUND/JUMP03.MP3',
+    'assets/SOUND/JUMP04.MP3',
+    'assets/SOUND/JUMP05.MP3',
+    'assets/SOUND/JUMP06.MP3',
+  ],
+  OUT_SOUNDS: [
+    'assets/SOUND/OUT01.MP3',
+    'assets/SOUND/OUT02.MP3',
+  ],
 };
 
 /**
@@ -46,26 +68,27 @@ const ASSETS = {
 const USE_PLACEHOLDER_GRAPHICS = false;
 
 // ================================================================
-// ► SECTION 2 – GAME CONSTANTS
+// ► SECTION 2 – GAME CONSTANTS (EASIER DIFFICULTY)
 // ================================================================
 
 const CANVAS = {
-  WIDTH:  480,   // Logical width of the game world
-  HEIGHT: 720,   // Logical height of the game world
+  WIDTH:  480,   // Logical width (adapts to viewport on resize)
+  HEIGHT: 720,   // Logical height (fixed reference)
 };
 
 const PHYSICS = {
-  GRAVITY:        0.55,   // Pixels per frame², downward
-  FLAP_FORCE:    -10.5,   // Pixels per frame, upward on flap
-  MAX_FALL_SPEED: 12,     // Terminal velocity (positive = down)
-  MAX_RISE_SPEED:-12,     // Max upward speed
+  GRAVITY:        0.42,   // Pixels per frame², downward  (was 0.55)
+  FLAP_FORCE:    -9.2,    // Pixels per frame, upward     (was -10.5)
+  MAX_FALL_SPEED: 10,     // Terminal velocity             (was 12)
+  MAX_RISE_SPEED:-10,     // Max upward speed              (was -12)
 };
 
 const PLAYER = {
   START_X:        120,    // Fixed horizontal position
   START_Y:        240,    // Starting Y
-  WIDTH:           56,    // Hitbox / sprite width  (square for face)
-  HEIGHT:          56,    // Hitbox / sprite height (square for face)
+  WIDTH:           56,    // Hitbox width  (collision only)
+  HEIGHT:          56,    // Hitbox height (collision only)
+  VISUAL_SIZE:     64,    // DOM GIF visual size (slightly bigger)
   ROT_UP_DEG:     -20,    // Rotation when flapping (degrees)
   ROT_DOWN_DEG:    35,    // Rotation when falling fast (degrees)
   ROT_SPEED:        4,    // Degrees per frame rotation change
@@ -73,11 +96,11 @@ const PLAYER = {
 
 const PIPE = {
   WIDTH:            70,
-  GAP:             175,    // Gap between top & bottom pipe
-  SPEED:             3.2,  // Pixels per frame moving left
-  SPAWN_INTERVAL:  1600,   // Milliseconds between spawns
+  GAP:             220,    // Gap between top & bottom pipe  (was 175)
+  SPEED:             2.4,  // Pixels per frame moving left   (was 3.2)
+  SPAWN_INTERVAL:  2000,   // Milliseconds between spawns    (was 1600)
   MIN_TOP_HEIGHT:    80,   // Min pixels for the top pipe cap
-  MAX_TOP_HEIGHT:   390,   // Max pixels for top pipe (controls gap range)
+  MAX_TOP_HEIGHT:   340,   // Max pixels for top pipe (adjusted for bigger gap)
   COLOR_BODY:     '#38c175',
   COLOR_CAP:      '#27ae60',
   CAP_HEIGHT:       28,    // Height of pipe cap visual
@@ -91,6 +114,9 @@ const BG = {
 };
 
 const STAR_COUNT = 80;     // Number of background stars
+
+const BANNER_TOP_H  = 55;  // Height of the top banner strip
+const BANNER_BOT_H  = 55;  // Height of the bottom banner strip
 
 // ================================================================
 // ► SECTION 3 – STATE MANAGEMENT
@@ -130,9 +156,10 @@ let score     = 0;
 let bestScore = 0;
 
 // ----------------------------------------------------------------
-// Background scroll offset
+// Background scroll offset & current bg image index
 // ----------------------------------------------------------------
 let bgX = 0;
+let currentBgIndex = 0;
 
 // ----------------------------------------------------------------
 // Pipe spawn timer
@@ -143,6 +170,14 @@ let lastPipeTime = 0;
 // Stars (generated once for the placeholder sky)
 // ----------------------------------------------------------------
 let stars = [];
+
+// ----------------------------------------------------------------
+// Money trail state (two trailing note icons)
+// ----------------------------------------------------------------
+const moneyTrail = [
+  { x: PLAYER.START_X, y: PLAYER.START_Y - 14, rot: 0, lagFactor: 0.08, yOffset: -14 },   // 500 note
+  { x: PLAYER.START_X, y: PLAYER.START_Y + 16, rot: 0, lagFactor: 0.12, yOffset: 16 },     // dollar note
+];
 
 // ----------------------------------------------------------------
 // DOM references
@@ -157,6 +192,28 @@ const scoreValue     = document.getElementById('score-value');
 const finalScore     = document.getElementById('final-score');
 const bestScoreEl    = document.getElementById('best-score');
 
+// Bird GIF DOM element
+const birdGif = document.getElementById('bird-gif');
+let birdGifLoaded = false;
+
+// Check if GIF loaded successfully
+if (birdGif) {
+  if (birdGif.complete && birdGif.naturalWidth > 0) {
+    birdGifLoaded = true;
+    birdGif.style.display = 'block';
+  } else {
+    birdGif.onload = () => {
+      birdGifLoaded = true;
+      birdGif.style.display = 'block';
+    };
+    birdGif.onerror = () => {
+      birdGifLoaded = false;
+      birdGif.style.display = 'none';
+      console.warn('[Asset] Bird GIF failed to load – using placeholder.');
+    };
+  }
+}
+
 // ================================================================
 // ► SECTION 4 – ASSET LOADER
 // ================================================================
@@ -165,77 +222,136 @@ const Images = {};   // Loaded HTMLImageElement objects
 const Sounds = {};   // Loaded AudioBuffer / HTMLAudioElement objects
 
 /**
- * Loads all images defined in ASSETS.
- * If USE_PLACEHOLDER_GRAPHICS is true, images are skipped
- * and we fall through to procedural drawing.
+ * Loads all images: background array, banners, money trail SVGs.
+ * Bird is handled as a DOM element (not canvas), so not loaded here.
  */
 function loadImages() {
   if (USE_PLACEHOLDER_GRAPHICS) return Promise.resolve();
 
-  const promises = Object.entries(ASSETS)
-    .filter(([key]) => ['BIRD', 'BACKGROUND', 'PIPE'].includes(key))
-    .map(([key, src]) => new Promise((resolve) => {
+  const promises = [];
+
+  // --- Background images (array) ---
+  Images.BG_LIST = [];
+  ASSETS.BG_IMAGES.forEach((src, i) => {
+    promises.push(new Promise((resolve) => {
+      const img = new Image();
+      img.src = src;
+      img.onload = () => { Images.BG_LIST[i] = img; resolve(); };
+      img.onerror = () => {
+        console.warn(`[Asset] Could not load bg image: ${src}`);
+        resolve();
+      };
+    }));
+  });
+
+  // --- Pipe image ---
+  promises.push(new Promise((resolve) => {
+    const img = new Image();
+    img.src = ASSETS.PIPE;
+    img.onload = () => { Images.PIPE = img; resolve(); };
+    img.onerror = () => { resolve(); };
+  }));
+
+  // --- Banner images ---
+  const bannerEntries = [
+    ['BANNER_TOP_1', ASSETS.BANNER_TOP_1],
+    ['BANNER_TOP_2', ASSETS.BANNER_TOP_2],
+    ['BANNER_BOTTOM', ASSETS.BANNER_BOTTOM],
+  ];
+  bannerEntries.forEach(([key, src]) => {
+    promises.push(new Promise((resolve) => {
       const img = new Image();
       img.src = src;
       img.onload = () => { Images[key] = img; resolve(); };
       img.onerror = () => {
-        console.warn(`[Asset] Could not load image: ${src}. Using placeholder.`);
-        resolve(); // Gracefully fall back
+        console.warn(`[Asset] Could not load banner: ${src}`);
+        resolve();
       };
     }));
+  });
+
+  // --- Money trail SVGs ---
+  const noteEntries = [
+    ['NOTE_500', ASSETS.NOTE_500],
+    ['NOTE_DOLLAR', ASSETS.NOTE_DOLLAR],
+  ];
+  noteEntries.forEach(([key, src]) => {
+    promises.push(new Promise((resolve) => {
+      const img = new Image();
+      img.src = src;
+      img.onload = () => { Images[key] = img; resolve(); };
+      img.onerror = () => {
+        console.warn(`[Asset] Could not load note SVG: ${src}`);
+        resolve();
+      };
+    }));
+  });
 
   return Promise.all(promises);
 }
 
-/**
- * Loads all sounds. Uses HTMLAudioElement for simplicity
- * (works with both .wav and .mp3 without needing AudioContext).
- */
+// ================================================================
+// ► AUDIO CONTROLLER SYSTEM
+// ================================================================
+
+const bgAudio = new Audio(ASSETS.BGM);
+bgAudio.loop = true;
+bgAudio.volume = 0.55;
+
+const JUMP_SOUNDS = ASSETS.JUMP_SOUNDS;
+const jumpAudio = new Audio();
+jumpAudio.volume = 0.75; // slightly under BGM so it doesn't compete
+
+const OUT_SOUNDS = ASSETS.OUT_SOUNDS;
+const outAudio = new Audio();
+outAudio.volume = 0.85;
+
 function loadSounds() {
-  const soundKeys = ['FLAP', 'SCORE', 'CRASH', 'BGM'];
-
-  soundKeys.forEach((key) => {
-    try {
-      const audio = new Audio(ASSETS[key]);
-      audio.preload = 'auto';
-      if (key === 'BGM') {
-        audio.loop   = true;
-        audio.volume = 0.45;
-      } else {
-        audio.volume = 0.75;
-      }
-      Sounds[key] = audio;
-    } catch (e) {
-      console.warn(`[Sound] Could not set up sound: ${ASSETS[key]}`);
-    }
-  });
+  bgAudio.preload = 'auto';
+  jumpAudio.preload = 'auto';
+  outAudio.preload = 'auto';
 }
 
-/** Play a sound effect (cloned so overlapping is possible). */
-function playSound(key) {
-  const snd = Sounds[key];
-  if (!snd) return;
+function startBGM() {
+  bgAudio.currentTime = 0;
+  bgAudio.play().catch(() => {});
+}
 
-  if (key === 'BGM') {
-    // BGM: just play/pause, no cloning
-    if (snd.paused) snd.play().catch(() => {});
-  } else {
-    // SFX: clone so they can overlap
-    try {
-      const clone = snd.cloneNode();
-      clone.volume = snd.volume;
-      clone.play().catch(() => {});
-    } catch(e) {}
+function stopBGM() {
+  if (!bgAudio.paused) {
+    bgAudio.pause();
+    bgAudio.currentTime = 0;
   }
 }
 
-/** Stop a sound (used mainly for BGM). */
-function stopSound(key) {
-  const snd = Sounds[key];
-  if (snd && !snd.paused) {
-    snd.pause();
-    snd.currentTime = 0;
+/**
+ * Plays a random jump sound with single voice hard cut (no overlapping jump sounds).
+ */
+function playJump() {
+  if (!jumpAudio.paused) {
+    jumpAudio.pause();
+    jumpAudio.currentTime = 0; // hard cut, no fade, no overlap
   }
+  jumpAudio.src = JUMP_SOUNDS[Math.floor(Math.random() * JUMP_SOUNDS.length)];
+  jumpAudio.currentTime = 0;
+  jumpAudio.play().catch(() => {});
+}
+
+/**
+ * Plays a random game-over sound and cuts off any remaining jump sound.
+ */
+function playGameOverSound() {
+  if (!jumpAudio.paused) {
+    jumpAudio.pause();
+    jumpAudio.currentTime = 0;
+  }
+  if (!outAudio.paused) {
+    outAudio.pause();
+    outAudio.currentTime = 0;
+  }
+  outAudio.src = OUT_SOUNDS[Math.floor(Math.random() * OUT_SOUNDS.length)];
+  outAudio.currentTime = 0;
+  outAudio.play().catch(() => {});
 }
 
 // ================================================================
@@ -243,8 +359,10 @@ function stopSound(key) {
 // ================================================================
 
 /**
- * Keeps the canvas pixel dimensions matching the window,
- * using a transform scale to maintain the logical 480×720 world.
+ * Adapts the logical canvas width to match the viewport's aspect
+ * ratio so the game fills the entire screen on ANY device —
+ * desktop landscape, tablet, or phone portrait. No black bars.
+ * Height stays fixed at 720; width stretches to match.
  */
 let scale = 1;
 let offsetX = 0;
@@ -254,20 +372,26 @@ function resizeCanvas() {
   const ww = window.innerWidth;
   const wh = window.innerHeight;
 
-  // Scale to fit, maintaining aspect ratio
-  const scaleX = ww / CANVAS.WIDTH;
-  const scaleY = wh / CANVAS.HEIGHT;
-  scale   = Math.min(scaleX, scaleY);
+  // Adapt logical width to viewport aspect ratio (height stays 720)
+  CANVAS.HEIGHT = 720;
+  CANVAS.WIDTH  = Math.round((ww / wh) * CANVAS.HEIGHT);
+
+  // Scale = pixels per logical unit (fills screen exactly)
+  scale   = wh / CANVAS.HEIGHT;
+  offsetX = 0;
+  offsetY = 0;
 
   canvas.width  = ww;
   canvas.height = wh;
 
-  // Centre offsets if pillarboxed / letterboxed
-  offsetX = (ww - CANVAS.WIDTH  * scale) / 2;
-  offsetY = (wh - CANVAS.HEIGHT * scale) / 2;
+  // Regenerate stars for the new logical width
+  generateStars();
 }
 
 window.addEventListener('resize', resizeCanvas);
+window.addEventListener('orientationchange', () => {
+  setTimeout(resizeCanvas, 100);
+});
 resizeCanvas();
 
 // ================================================================
@@ -294,28 +418,49 @@ function generateStars() {
 
 /**
  * Renders the background.
- * Uses real image if loaded, else draws a gradient sky + ground.
+ * Uses one of Image1–4 with cover-fit + dark overlay,
+ * else draws a gradient sky + ground placeholder.
  */
 function drawBackground() {
-  if (!USE_PLACEHOLDER_GRAPHICS && Images.BACKGROUND) {
-    // Tile / scroll the background image
-    const imgW = Images.BACKGROUND.naturalWidth || CANVAS.WIDTH;
-    let drawX  = bgX % imgW;
-    if (drawX > 0) drawX -= imgW;
-    while (drawX < CANVAS.WIDTH) {
-      ctx.drawImage(Images.BACKGROUND, drawX, 0, imgW, CANVAS.HEIGHT);
-      drawX += imgW;
+  const bgImg = Images.BG_LIST && Images.BG_LIST[currentBgIndex];
+
+  if (!USE_PLACEHOLDER_GRAPHICS && bgImg) {
+    // --- Cover-fit: center-crop the portrait image to fill 480×720 ---
+    const imgW = bgImg.naturalWidth;
+    const imgH = bgImg.naturalHeight;
+    const canvasAR = CANVAS.WIDTH / CANVAS.HEIGHT;
+    const imgAR    = imgW / imgH;
+
+    let sx, sy, sw, sh;
+    if (imgAR > canvasAR) {
+      // Image is wider than canvas ratio → crop sides
+      sh = imgH;
+      sw = imgH * canvasAR;
+      sx = (imgW - sw) / 2;
+      sy = 0;
+    } else {
+      // Image is taller → crop top/bottom
+      sw = imgW;
+      sh = imgW / canvasAR;
+      sx = 0;
+      sy = (imgH - sh) / 2;
     }
+
+    ctx.drawImage(bgImg, sx, sy, sw, sh, 0, 0, CANVAS.WIDTH, CANVAS.HEIGHT);
+
+    // Dark overlay for readability
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.fillRect(0, 0, CANVAS.WIDTH, CANVAS.HEIGHT);
     return;
   }
 
-  // ---- Placeholder: gradient sky ----
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, CANVAS.HEIGHT - BG.GROUND_H);
+  // ---- Placeholder: gradient sky (no green ground — drawGround handles bottom) ----
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, CANVAS.HEIGHT);
   skyGrad.addColorStop(0,    '#080820');
   skyGrad.addColorStop(0.45, '#1a1a4e');
   skyGrad.addColorStop(1,    '#2c2c80');
   ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, CANVAS.WIDTH, CANVAS.HEIGHT - BG.GROUND_H);
+  ctx.fillRect(0, 0, CANVAS.WIDTH, CANVAS.HEIGHT);
 
   // Stars
   const t = performance.now() / 1000;
@@ -333,18 +478,33 @@ function drawBackground() {
   horizGrad.addColorStop(1, 'rgba(80,220,180,0.18)');
   ctx.fillStyle = horizGrad;
   ctx.fillRect(0, CANVAS.HEIGHT - BG.GROUND_H - 80, CANVAS.WIDTH, 80);
-
-  // Ground strip
-  const groundGrad = ctx.createLinearGradient(0, CANVAS.HEIGHT - BG.GROUND_H, 0, CANVAS.HEIGHT);
-  groundGrad.addColorStop(0, '#2a7a1f');
-  groundGrad.addColorStop(1, '#163d0e');
-  ctx.fillStyle = groundGrad;
-  ctx.fillRect(0, CANVAS.HEIGHT - BG.GROUND_H, CANVAS.WIDTH, BG.GROUND_H);
-
-  // Ground highlight line
-  ctx.fillStyle = 'rgba(80,220,80,0.25)';
-  ctx.fillRect(0, CANVAS.HEIGHT - BG.GROUND_H, CANVAS.WIDTH, 3);
 }
+
+/**
+ * Draws the top banner (kaam01 + kaam02 side-by-side).
+ * Sits behind the HUD score (HUD is DOM z-index 10).
+ */
+function drawTopBanner() {
+  const img1 = Images.BANNER_TOP_1;
+  const img2 = Images.BANNER_TOP_2;
+  if (!img1 && !img2) return;
+
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+
+  const halfW = CANVAS.WIDTH / 2;
+
+  if (img1) {
+    ctx.drawImage(img1, 0, 0, halfW, BANNER_TOP_H);
+  }
+  if (img2) {
+    ctx.drawImage(img2, halfW, 0, halfW, BANNER_TOP_H);
+  }
+
+  ctx.restore();
+}
+
+// drawBottomBanner merged into drawGround — daam01.png IS the ground now.
 
 /**
  * Draws a single pipe (top or bottom).
@@ -417,33 +577,60 @@ function drawPipes() {
 }
 
 /**
- * Draws the ground on top of everything else (so pipes
- * that go off the bottom look natural).
+ * Draws the ground using daam01.png (the bottom banner image).
+ * Falls back to a simple dark strip if the image didn't load.
+ * No green grass — ever.
  */
 function drawGround() {
-  // Thin decorative grass tufts via scrolling offset
-  const grassX = (bgX * 1.5) % 60;
+  const groundY = CANVAS.HEIGHT - BG.GROUND_H;
+  const img = Images.BANNER_BOTTOM;
 
-  ctx.fillStyle = '#163d0e';
-  ctx.fillRect(0, CANVAS.HEIGHT - BG.GROUND_H + 3, CANVAS.WIDTH, BG.GROUND_H);
-
-  // Simple repeating grass silhouette
-  ctx.fillStyle = '#2a7a1f';
-  for (let gx = -grassX; gx < CANVAS.WIDTH + 60; gx += 60) {
-    ctx.beginPath();
-    ctx.moveTo(gx, CANVAS.HEIGHT - BG.GROUND_H + 3);
-    ctx.quadraticCurveTo(gx + 10, CANVAS.HEIGHT - BG.GROUND_H - 8, gx + 20, CANVAS.HEIGHT - BG.GROUND_H + 3);
-    ctx.quadraticCurveTo(gx + 30, CANVAS.HEIGHT - BG.GROUND_H - 12, gx + 40, CANVAS.HEIGHT - BG.GROUND_H + 3);
-    ctx.closePath();
-    ctx.fill();
+  if (img) {
+    // Draw daam01.png as the full-width ground strip
+    ctx.drawImage(img, 0, groundY, CANVAS.WIDTH, BG.GROUND_H);
+  } else {
+    // Fallback: simple dark strip (no green)
+    ctx.fillStyle = '#1a1a2e';
+    ctx.fillRect(0, groundY, CANVAS.WIDTH, BG.GROUND_H);
   }
+
+  // Subtle top edge line for depth
+  ctx.fillStyle = 'rgba(255, 205, 60, 0.2)';
+  ctx.fillRect(0, groundY, CANVAS.WIDTH, 2);
 }
 
 /**
- * Draws the bird (player sprite).
- * Applies rotation and animation frame.
+ * Draws the money trail (500-note and dollar-note SVGs) behind the bird.
+ */
+function drawMoneyTrail() {
+  const noteImages = [Images.NOTE_500, Images.NOTE_DOLLAR];
+  const noteSize = 24;
+
+  moneyTrail.forEach((trail, i) => {
+    const img = noteImages[i];
+    if (!img) return;
+
+    ctx.save();
+    const cx = trail.x + noteSize / 2;
+    const cy = trail.y + noteSize / 2;
+    ctx.translate(cx, cy);
+    ctx.rotate((trail.rot * Math.PI) / 180);
+    ctx.globalAlpha = 0.85;
+    ctx.drawImage(img, -noteSize / 2, -noteSize / 2, noteSize, noteSize);
+    ctx.restore();
+  });
+}
+
+/**
+ * Draws the bird (player sprite) on the canvas.
+ * If the GIF DOM element loaded, we skip canvas drawing entirely
+ * (the GIF is positioned via updateBirdGif()).
+ * Otherwise falls back to placeholder procedural bird.
  */
 function drawBird() {
+  // If the GIF is being used as a DOM overlay, don't draw on canvas
+  if (birdGifLoaded) return;
+
   ctx.save();
 
   // Move origin to bird centre
@@ -452,90 +639,77 @@ function drawBird() {
   ctx.translate(cx, cy);
   ctx.rotate((bird.rotation * Math.PI) / 180);
 
-  if (!USE_PLACEHOLDER_GRAPHICS && Images.BIRD) {
-    // ---- PREMIUM FACE SPRITE (Circular Clip) ----
-    const r = PLAYER.WIDTH / 2;
+  // ---- Placeholder bird (fallback) ----
+  const hw = PLAYER.WIDTH  / 2;
+  const hh = PLAYER.HEIGHT / 2;
 
-    // 1. Draw a soft outer glow
-    const glow = ctx.createRadialGradient(0, 0, r * 0.8, 0, 0, r * 1.25);
-    glow.addColorStop(0, 'rgba(255, 205, 60, 0.4)');
-    glow.addColorStop(1, 'rgba(255, 205, 60, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 1.25, 0, Math.PI * 2);
-    ctx.fill();
+  // Body glow
+  const glowGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, hw * 1.4);
+  glowGrad.addColorStop(0,   'rgba(255,200,60,0.35)');
+  glowGrad.addColorStop(1,   'rgba(255,100,0,0)');
+  ctx.fillStyle = glowGrad;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, hw * 1.4, hh * 1.4, 0, 0, Math.PI * 2);
+  ctx.fill();
 
-    // 2. Create the circular clip path for the face
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.clip();
+  // Body
+  const bodyGrad = ctx.createRadialGradient(-4, -4, 2, 0, 0, hw);
+  bodyGrad.addColorStop(0,   '#ffe06b');
+  bodyGrad.addColorStop(0.5, '#ffaa00');
+  bodyGrad.addColorStop(1,   '#cc6600');
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, hw, hh, 0, 0, Math.PI * 2);
+  ctx.fill();
 
-    // 3. Draw the face image scaled to fill the circle
-    // We assume the face is roughly centered in the user's photo
-    ctx.drawImage(
-      Images.BIRD,
-      -r, -r, PLAYER.WIDTH, PLAYER.HEIGHT
-    );
+  // Wing
+  const wingOffsets = [-8, -2, 6];
+  const wingY = wingOffsets[bird.frame % 3];
+  ctx.fillStyle = '#ff8c00';
+  ctx.beginPath();
+  ctx.ellipse(-4, wingY, 10, 7, -0.4, 0, Math.PI * 2);
+  ctx.fill();
 
-    // 4. Draw a nice gold border/ring
-    ctx.restore(); // Undo clip for the border
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate((bird.rotation * Math.PI) / 180);
-    ctx.strokeStyle = '#ffcd3c';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.stroke();
-  } else {
-    // ---- Placeholder bird (fallback) ----
-    const hw = PLAYER.WIDTH  / 2;
-    const hh = PLAYER.HEIGHT / 2;
-
-    // Body glow
-    const glowGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, hw * 1.4);
-    glowGrad.addColorStop(0,   'rgba(255,200,60,0.35)');
-    glowGrad.addColorStop(1,   'rgba(255,100,0,0)');
-    ctx.fillStyle = glowGrad;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, hw * 1.4, hh * 1.4, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Body
-    const bodyGrad = ctx.createRadialGradient(-4, -4, 2, 0, 0, hw);
-    bodyGrad.addColorStop(0,   '#ffe06b');
-    bodyGrad.addColorStop(0.5, '#ffaa00');
-    bodyGrad.addColorStop(1,   '#cc6600');
-    ctx.fillStyle = bodyGrad;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, hw, hh, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Wing
-    const wingOffsets = [-8, -2, 6];
-    const wingY = wingOffsets[bird.frame % 3];
-    ctx.fillStyle = '#ff8c00';
-    ctx.beginPath();
-    ctx.ellipse(-4, wingY, 10, 7, -0.4, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Face details for placeholder
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.ellipse(hw * 0.4, -hh * 0.25, 7, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#1a1a2e';
-    ctx.beginPath();
-    ctx.ellipse(hw * 0.4 + 1.5, -hh * 0.25, 3.5, 3.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ff5500';
-    ctx.beginPath();
-    ctx.moveTo(hw * 0.85, 0); ctx.lineTo(hw + 10, -3); ctx.lineTo(hw + 10, 5);
-    ctx.closePath();
-    ctx.fill();
-  }
+  // Face details for placeholder
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.ellipse(hw * 0.4, -hh * 0.25, 7, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#1a1a2e';
+  ctx.beginPath();
+  ctx.ellipse(hw * 0.4 + 1.5, -hh * 0.25, 3.5, 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ff5500';
+  ctx.beginPath();
+  ctx.moveTo(hw * 0.85, 0); ctx.lineTo(hw + 10, -3); ctx.lineTo(hw + 10, 5);
+  ctx.closePath();
+  ctx.fill();
 
   ctx.restore();
+}
+
+/**
+ * Positions the bird GIF DOM element to match bird physics.
+ * Called AFTER ctx.restore() since it operates on DOM, not canvas.
+ */
+function updateBirdGif() {
+  if (!birdGifLoaded || !birdGif) return;
+
+  // Convert logical game coordinates to screen pixels
+  const vs = PLAYER.VISUAL_SIZE;
+  // Centre the visual on the hitbox centre
+  const logicalCX = bird.x + PLAYER.WIDTH / 2;
+  const logicalCY = bird.y + PLAYER.HEIGHT / 2;
+
+  const screenX = offsetX + logicalCX * scale - (vs * scale) / 2;
+  const screenY = offsetY + logicalCY * scale - (vs * scale) / 2;
+  const screenSize = vs * scale;
+
+  birdGif.style.width  = screenSize + 'px';
+  birdGif.style.height = screenSize + 'px';
+  birdGif.style.left   = screenX + 'px';
+  birdGif.style.top    = screenY + 'px';
+  birdGif.style.transform = `rotate(${bird.rotation}deg)`;
 }
 
 /**
@@ -623,6 +797,27 @@ function animateBirdWings() {
 }
 
 /**
+ * Updates the money trail positions with lerp lag.
+ */
+function updateMoneyTrail() {
+  const now = performance.now();
+
+  moneyTrail.forEach((trail) => {
+    // Target: behind and offset from bird
+    const targetX = bird.x - 30;
+    const targetY = bird.y + trail.yOffset + Math.sin(now / 300 + trail.yOffset) * 3;
+
+    // Lerp toward target
+    trail.x += (targetX - trail.x) * trail.lagFactor;
+    trail.y += (targetY - trail.y) * trail.lagFactor;
+
+    // Continuous gentle rotation
+    trail.rot += 1.5;
+    if (trail.rot > 360) trail.rot -= 360;
+  });
+}
+
+/**
  * Spawns a new pipe pair at the right edge of the screen.
  */
 function spawnPipe() {
@@ -657,7 +852,6 @@ function updatePipes(now) {
       score++;
       updateScoreDisplay();
       spawnScorePopup();
-      playSound('SCORE');
     }
   });
 
@@ -683,7 +877,7 @@ function updateBackground() {
  * Uses AABB (axis-aligned bounding box) with small inset margin.
  */
 function checkCollisions() {
-  const MARGIN = 5;  // Pixels of forgiveness on each side
+  const MARGIN = 7;  // Pixels of forgiveness on each side (was 5)
   const bLeft   = bird.x + MARGIN;
   const bRight  = bird.x + PLAYER.WIDTH  - MARGIN;
   const bTop    = bird.y + MARGIN;
@@ -718,6 +912,20 @@ function checkCollisions() {
 // ► SECTION 10 – INPUT HANDLING
 // ================================================================
 
+let lastInputTime = 0;
+
+/**
+ * Handles flap/start/restart with input debouncing to prevent
+ * dual-firing from touch + synthetic mouse events.
+ */
+function onInput(e) {
+  const now = performance.now();
+  if (now - lastInputTime < 50) return;
+  lastInputTime = now;
+
+  handleFlap();
+}
+
 /**
  * Handles flap: applies upward velocity.
  * Works for any game state trigger.
@@ -735,28 +943,30 @@ function handleFlap() {
 
   if (gameState === 'PLAYING' && bird.alive) {
     bird.vy = PHYSICS.FLAP_FORCE;
-    playSound('FLAP');
+    playJump();
   }
 }
 
-// Keyboard
-document.addEventListener('keydown', (e) => {
+// Keyboard (Spacebar or Up Arrow)
+window.addEventListener('keydown', (e) => {
   if (e.code === 'Space' || e.code === 'ArrowUp') {
     e.preventDefault();
-    handleFlap();
+    onInput(e);
   }
 });
 
-// Mouse
-canvas.addEventListener('mousedown', (e) => {
-  if (e.button === 0) handleFlap();
-});
-
-// Touch (mobile)
-canvas.addEventListener('touchstart', (e) => {
-  e.preventDefault();
-  handleFlap();
+// Touch (mobile) - attached to window with passive: false to block default zoom/scroll/selection
+window.addEventListener('touchstart', (e) => {
+  if (e.cancelable) e.preventDefault();
+  onInput(e);
 }, { passive: false });
+
+// Mouse (left click)
+window.addEventListener('mousedown', (e) => {
+  if (e.button === 0) {
+    onInput(e);
+  }
+});
 
 // ================================================================
 // ► SECTION 11 – GAME STATE TRANSITIONS
@@ -777,7 +987,7 @@ function startGame() {
 
   // Give the very first flap immediately
   bird.vy = PHYSICS.FLAP_FORCE;
-  playSound('FLAP');
+  playJump();
 
   // Reset environment
   pipes        = [];
@@ -786,8 +996,18 @@ function startGame() {
   lastPipeTime = performance.now() - PIPE.SPAWN_INTERVAL + 800; // spawn first pipe soon
   scorePopups  = [];
 
+  // Pick a random background image
+  currentBgIndex = Math.floor(Math.random() * ASSETS.BG_IMAGES.length);
+
+  // Reset money trail to bird position
+  moneyTrail.forEach(trail => {
+    trail.x = bird.x;
+    trail.y = bird.y + trail.yOffset;
+    trail.rot = 0;
+  });
+
   updateScoreDisplay();
-  playSound('BGM');
+  startBGM();
 
   // Show HUD
   showScreen('HUD');
@@ -802,8 +1022,8 @@ function triggerGameOver() {
   gameState  = 'GAMEOVER';
   bird.alive = false;
 
-  stopSound('BGM');
-  playSound('CRASH');
+  stopBGM();
+  playGameOverSound();
 
   // Update best score
   if (score > bestScore) bestScore = score;
@@ -835,9 +1055,19 @@ function restartGame() {
   lastPipeTime = performance.now() - PIPE.SPAWN_INTERVAL + 800;
   scorePopups  = [];
 
+  // Pick a new random background
+  currentBgIndex = Math.floor(Math.random() * ASSETS.BG_IMAGES.length);
+
+  // Reset money trail
+  moneyTrail.forEach(trail => {
+    trail.x = bird.x;
+    trail.y = bird.y + trail.yOffset;
+    trail.rot = 0;
+  });
+
   updateScoreDisplay();
-  playSound('FLAP');
-  playSound('BGM');
+  playJump();
+  startBGM();
 
   showScreen('HUD');
 }
@@ -879,6 +1109,7 @@ function gameLoop(timestamp) {
   updateBackground();
   updateBird(dt);
   updatePipes(timestamp);
+  updateMoneyTrail();
 
   // ---- Collision check (only during play) ----
   if (gameState === 'PLAYING' && bird.alive) {
@@ -889,12 +1120,17 @@ function gameLoop(timestamp) {
 
   // ---- Render ----
   drawBackground();
+  drawTopBanner();
   drawPipes();
   drawGround();
+  drawMoneyTrail();
   drawBird();
   drawScorePopups();
 
   ctx.restore();
+
+  // ---- Update bird GIF DOM position (after canvas restore) ----
+  updateBirdGif();
 
   // ---- Continue loop ----
   requestAnimationFrame(gameLoop);

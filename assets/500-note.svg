@@ -1,0 +1,24 @@
+<svg width="200" height="90" viewBox="0 0 200 90" xmlns="http://www.w3.org/2000/svg">
+  <!-- Note outline -->
+  <rect x="2" y="2" width="196" height="86" rx="6" fill="#fdf1e0" stroke="#8a5a1e" stroke-width="2"/>
+
+  <!-- Inner border -->
+  <rect x="10" y="10" width="180" height="70" rx="3" fill="none" stroke="#8a5a1e" stroke-width="1.2" stroke-dasharray="2 2"/>
+
+  <!-- Corner value badges -->
+  <text x="16" y="27" font-family="Arial, sans-serif" font-size="13" fill="#8a5a1e" font-weight="bold">₹500</text>
+  <text x="150" y="27" font-family="Arial, sans-serif" font-size="13" fill="#8a5a1e" font-weight="bold">₹500</text>
+  <text x="16" y="76" font-family="Arial, sans-serif" font-size="13" fill="#8a5a1e" font-weight="bold">₹500</text>
+  <text x="150" y="76" font-family="Arial, sans-serif" font-size="13" fill="#8a5a1e" font-weight="bold">₹500</text>
+
+  <!-- Center medallion (generic emblem, not the real portrait) -->
+  <circle cx="100" cy="45" r="22" fill="#fdf1e0" stroke="#8a5a1e" stroke-width="1.5"/>
+  <path d="M100 33 L106 45 L100 57 L94 45 Z" fill="#8a5a1e"/>
+
+  <!-- Decorative side lines -->
+  <line x1="24" y1="45" x2="62" y2="45" stroke="#8a5a1e" stroke-width="1"/>
+  <line x1="138" y1="45" x2="176" y2="45" stroke="#8a5a1e" stroke-width="1"/>
+
+  <!-- Bottom label -->
+  <text x="100" y="72" font-family="Arial, sans-serif" font-size="7" fill="#8a5a1e" text-anchor="middle" letter-spacing="1.5">FIVE HUNDRED RUPEES</text>
+</svg>

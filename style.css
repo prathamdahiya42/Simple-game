@@ -1,5 +1,5 @@
 /* ================================================================
-   SURYAVANSHI BIRD – Global Stylesheet
+   RAVI THE MEME MASTER – Global Stylesheet
    ================================================================ */
 
 /* ---------- Reset & Base ---------- */
@@ -7,6 +7,12 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html, body {
@@ -15,6 +21,7 @@ html, body {
   overflow: hidden;
   background: #0d0d1a;
   font-family: 'Outfit', sans-serif;
+  touch-action: none;
 }
 
 /* ---------- Canvas ---------- */
@@ -27,6 +34,25 @@ html, body {
   height: 100%;
   z-index: 0;
   image-rendering: pixelated; /* keeps pixel art crisp */
+  touch-action: none;
+}
+
+/* ---------- Bird GIF Overlay ---------- */
+#bird-gif {
+  position: fixed;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 3px solid #ffcd3c;
+  box-shadow:
+    0 0 14px rgba(255, 205, 60, 0.5),
+    0 0 30px rgba(255, 205, 60, 0.2);
+  z-index: 2; /* above canvas (0), below UI (10) */
+  pointer-events: none;
+  transform-origin: center center;
+  will-change: transform;
+  display: none; /* hidden until JS confirms load */
 }
 
 /* ---------- UI Overlay ---------- */
@@ -37,10 +63,11 @@ html, body {
   width: 100%;
   height: 100%;
   z-index: 10;
-  pointer-events: none; /* pass clicks through to canvas by default */
+  pointer-events: none; /* pass clicks through to window handler */
   display: flex;
   align-items: center;
   justify-content: center;
+  touch-action: none;
 }
 
 /* ---------- Screen Panels ---------- */
@@ -53,11 +80,12 @@ html, body {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.35s ease;
+  touch-action: none;
 }
 
 .screen.active {
   opacity: 1;
-  pointer-events: all;
+  pointer-events: none;
 }
 
 /* ---------- Screen Content Card ---------- */
